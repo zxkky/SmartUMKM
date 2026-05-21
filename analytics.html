@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Analitik — SmartUMKM</title>
+
+  <script src="auth.js" defer></script>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            bg:'#05080f', sidebar:'#080d1a', surface:'#0b1120',
+            accent:'#4f7fff', accent2:'#7c3aed', green:'#10b981',
+            red:'#f43f5e', amber:'#f59e0b', violet:'#8b5cf6',
+            text:'#e2e8f0', muted:'#3d4f6a'
+          },
+          fontFamily:{ syne:['Syne','sans-serif'], dm:['DM Sans','sans-serif'] },
+          animation:{ 'fade-in':'fadeIn 0.4s both' },
+          keyframes:{ fadeIn:{ '0%':{opacity:'0',transform:'translateY(8px)'}, '100%':{opacity:'1',transform:'translateY(0)'} } }
+        }
+      }
+    }
+  </script>
+  <style>
+    ::-webkit-scrollbar{width:5px} ::-webkit-scrollbar-track{background:transparent} ::-webkit-scrollbar-thumb{background:#1e293b;border-radius:3px}
+    .api-card::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;border-radius:0 0 16px 16px;}
+    .api-card.green::after{background:#10b981}.api-card.red::after{background:#f43f5e}
+    .api-card.blue::after{background:#4f7fff}.api-card.violet::after{background:#8b5cf6}
+
+    /* Hamburger */
+    .ham-btn{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:5px;width:38px;height:38px;padding:10px;border-radius:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);cursor:pointer;flex-shrink:0;transition:background .2s}
+    .ham-btn:hover{background:rgba(255,255,255,.13)}
+    .ham-line{display:block;height:2px;border-radius:99px;background:#e2e8f0;transition:transform .3s cubic-bezier(.4,0,.2,1),opacity .25s,width .3s;transform-origin:center}
+    .ham-line-1{width:18px}.ham-line-2{width:18px}.ham-line-3{width:11px}
+    .ham-btn.open .ham-line-1{transform:translateY(7px) rotate(45deg);width:18px}
+    .ham-btn.open .ham-line-2{opacity:0;transform:scaleX(0)}
+    .ham-btn.open .ham-line-3{width:18px;transform:translateY(-7px) rotate(-45deg)}
+
+    /* Drawer */
+    #mobile-sidebar{position:fixed;top:0;left:0;height:100%;width:264px;background:#080d1a;border-right:1px solid rgba(255,255,255,.065);z-index:50;display:none;flex-direction:column;transform:translateX(-100%);transition:transform .32s cubic-bezier(.16,1,.3,1);box-shadow:6px 0 40px rgba(0,0,0,.55)}
+    #mobile-sidebar.drawer-init{display:flex}
+    #mobile-overlay{position:fixed;inset:0;background:rgba(0,0,0,.62);backdrop-filter:blur(3px);z-index:40;opacity:0;pointer-events:none;transition:opacity .28s}
+    .drawer-link{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;text-decoration:none;font-size:13.5px;color:#475569;transition:background .15s,color .15s}
+    .drawer-link:hover{background:rgba(255,255,255,.05);color:#94a3b8}
+    .drawer-link.active{background:rgba(79,127,255,.12);color:#93c5fd}
+    .drawer-icon{width:28px;height:28px;border-radius:8px;background:rgba(255,255,255,.05);display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+    .drawer-link.active .drawer-icon{background:rgba(79,127,255,.2)}
+  </style>
+</head>
+<body class="font-dm bg-bg text-text min-h-screen flex text-[14px]">
+
+  <!-- MOBILE TOP BAR -->
+  <div class="md:hidden fixed top-0 left-0 right-0 z-50" style="display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:rgba(8,13,26,.95);border-bottom:1px solid rgba(255,255,255,.07);backdrop-filter:blur(14px)">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#4f7fff,#7c3aed);display:flex;align-items:center;justify-content:center;font-family:Syne,sans-serif;font-size:16px;font-weight:800">S</div>
+      <span style="font-family:Syne,sans-serif;font-size:14px;font-weight:700;letter-spacing:-.3px;color:#e2e8f0">Smart<b style="color:#4f7fff">UMKM</b></span>
+    </div>
+    <button id="hamburger-btn" class="ham-btn" aria-label="Buka menu">
+      <span class="ham-line ham-line-1"></span>
+      <span class="ham-line ham-line-2"></span>
+      <span class="ham-line ham-line-3"></span>
+    </button>
+  </div>
+
+  <div id="mobile-overlay"></div>
+
+  <!-- MOBILE DRAWER -->
+  <div id="mobile-sidebar">
+    <div style="display:flex;align-items:center;gap:11px;padding:22px 22px 18px;border-bottom:1px solid rgba(255,255,255,.05)">
+      <div style="width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#4f7fff,#7c3aed);display:flex;align-items:center;justify-content:center;font-family:Syne,sans-serif;font-size:18px;font-weight:800;flex-shrink:0">S</div>
+      <div>
+        <div style="font-family:Syne,sans-serif;font-size:15px;font-weight:700;color:#e2e8f0">Smart<b style="color:#4f7fff">UMKM</b></div>
+        <div style="font-size:10px;color:#3d4f6a;margin-top:1px">Analitik Bisnis</div>
+      </div>
+    </div>
+    <nav style="flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:3px">
+      <div style="font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:#3d4f6a;padding:0 10px 8px">Menu</div>
+      <a href="dashboard.html" class="drawer-link mobile-nav-link"><span class="drawer-icon">⊟</span>Dashboard</a>
+      <a href="transactions.html" class="drawer-link mobile-nav-link">
+        <span class="drawer-icon">⇄</span>Transaksi
+        <span id="mob-nav-tx-count" style="margin-left:auto;background:#4f7fff;color:#fff;font-size:10px;font-weight:600;padding:1px 7px;border-radius:20px;display:none">0</span>
+      </a>
+      <a href="analytics.html" class="drawer-link active mobile-nav-link"><span class="drawer-icon">≋</span>Analitik</a>
+    </nav>
+    <div style="padding:16px 22px 20px;border-top:1px solid rgba(255,255,255,.065)">
+      <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:12px">
+        <div id="mob-user-avatar" style="width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#10b981,#4f7fff);display:flex;align-items:center;justify-content:center;font-family:Syne,sans-serif;font-size:13px;font-weight:700;flex-shrink:0">BS</div>
+        <div style="min-width:0">
+          <div id="mob-user-name" style="font-size:13px;font-weight:500;color:#e2e8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Budi Santoso</div>
+          <div id="mob-user-business" style="font-size:11px;color:#3d4f6a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Toko Maju Jaya</div>
+        </div>
+      </div>
+      <a href="login.html" style="display:block;margin-top:8px;text-align:center;font-size:11px;color:#3d4f6a;text-decoration:none" onmouseover="this.style.color='#f43f5e'" onmouseout="this.style.color='#3d4f6a'">Keluar →</a>
+    </div>
+  </div>
+
+  <!-- DESKTOP SIDEBAR -->
+  <aside class="w-[228px] flex-shrink-0 bg-sidebar border-r border-white/[0.065] flex flex-col sticky top-0 h-screen hidden md:flex">
+    <div class="flex items-center gap-[11px] px-[22px] pb-8 pt-7">
+      <div class="w-[38px] h-[38px] bg-gradient-to-br from-accent to-accent2 rounded-[11px] flex items-center justify-center font-syne text-[18px] font-extrabold flex-shrink-0">S</div>
+      <div>
+        <div class="font-syne text-[15px] font-bold tracking-[-0.3px]">Smart<b class="text-accent">UMKM</b></div>
+        <div class="text-[10px] text-muted mt-[1px]">Analitik Bisnis</div>
+      </div>
+    </div>
+    <nav class="flex-1 px-3 flex flex-col gap-0.5">
+      <div class="text-[9px] tracking-[0.1em] uppercase text-muted px-[10px] pt-[14px] pb-[6px]">Menu</div>
+      <a href="dashboard.html" class="flex items-center gap-[10px] px-3 py-2.5 rounded-[10px] no-underline text-[13.5px] text-[#475569] hover:bg-white/[0.04] hover:text-[#94a3b8] transition-all duration-150">
+        <div class="w-7 h-7 rounded-[8px] flex items-center justify-center text-[13px] bg-white/[0.04] flex-shrink-0">⊟</div>Dashboard
+      </a>
+      <a href="transactions.html" class="flex items-center gap-[10px] px-3 py-2.5 rounded-[10px] no-underline text-[13.5px] text-[#475569] hover:bg-white/[0.04] hover:text-[#94a3b8] transition-all duration-150">
+        <div class="w-7 h-7 rounded-[8px] flex items-center justify-center text-[13px] bg-white/[0.04]">⇄</div>Transaksi
+        <span class="ml-auto bg-accent text-white text-[10px] font-semibold px-[7px] py-0.5 rounded-[20px]" id="nav-tx-count">0</span>
+      </a>
+      <a href="analytics.html" class="flex items-center gap-[10px] px-3 py-2.5 rounded-[10px] no-underline text-[13.5px] bg-accent/[0.12] text-[#93c5fd]">
+        <div class="w-7 h-7 rounded-[8px] flex items-center justify-center text-[13px] bg-accent/[0.2] flex-shrink-0">≋</div>Analitik
+      </a>
+    </nav>
+    <div class="px-[22px] pb-5 pt-[18px] mt-auto border-t border-white/[0.065]">
+      <div class="flex items-center gap-[10px] px-3 py-2.5 bg-white/[0.03] border border-white/[0.065] rounded-[12px]">
+        <div class="w-[34px] h-[34px] rounded-[10px] bg-gradient-to-br from-green to-accent flex items-center justify-center font-syne text-[13px] font-bold flex-shrink-0" id="user-avatar">BS</div>
+        <div class="min-w-0">
+          <div class="text-[13px] font-medium truncate" id="user-name">Budi Santoso</div>
+          <div class="text-[11px] text-muted truncate" id="user-business">Toko Maju Jaya</div>
+        </div>
+      </div>
+      <a href="login.html" id="logout-link" class="block mt-2 text-center text-[11px] text-muted no-underline hover:text-red transition-colors">Keluar →</a>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="flex-1 overflow-auto" style="padding:80px 24px 32px">
+    <style>@media(min-width:768px){main{padding:32px 36px !important}}</style>
+
+    <div class="flex justify-between items-start mb-7 flex-wrap gap-4">
+      <div>
+        <h1 class="font-syne text-[22px] font-bold tracking-[-0.5px]">Laporan Analitik</h1>
+        <p class="text-[13px] text-muted mt-1" id="analytics-subtitle">Memuat data transaksi...</p>
+      </div>
+      <button onclick="refreshAnalytics(event)" class="inline-flex items-center gap-1.5 px-[18px] py-2 border border-white/[0.065] rounded-[10px] font-dm text-[13px] font-medium cursor-pointer bg-white/[0.05] text-[#94a3b8] hover:bg-white/[0.09] transition-all duration-150">
+        ⟳ Refresh Data
+      </button>
+    </div>
+
+    <div class="inline-flex items-center gap-1 mb-5 px-2 py-1 rounded-[6px] text-[10px]" style="background:rgba(79,127,255,.1);border:1px solid rgba(79,127,255,.2);color:#93c5fd">
+      <span style="opacity:.6">GET</span> /analytics/api/summary/1
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 mb-5">
+      <div class="api-card green bg-surface border border-green/[0.2] rounded-[16px] p-[18px_20px] relative overflow-hidden animate-fade-in">
+        <div class="text-[10px] uppercase tracking-[0.06em] text-muted mb-2">Total Revenue</div>
+        <div class="font-syne text-[19px] font-bold tracking-[-0.4px] mb-1 text-green" id="v-revenue">Rp 0</div>
+        <div class="text-[11px] text-muted" id="revenue-period">-</div>
+      </div>
+      <div class="api-card red bg-surface border border-red/[0.2] rounded-[16px] p-[18px_20px] relative overflow-hidden animate-fade-in" style="animation-delay:.05s">
+        <div class="text-[10px] uppercase tracking-[0.06em] text-muted mb-2">Total Expense</div>
+        <div class="font-syne text-[19px] font-bold tracking-[-0.4px] mb-1 text-red" id="v-expense">Rp 0</div>
+        <div class="text-[11px] text-muted" id="expense-period">-</div>
+      </div>
+      <div class="api-card blue bg-surface border border-accent/[0.2] rounded-[16px] p-[18px_20px] relative overflow-hidden animate-fade-in" style="animation-delay:.1s">
+        <div class="text-[10px] uppercase tracking-[0.06em] text-muted mb-2">Net Profit <small class="opacity-50" id="v-margin">(0%)</small></div>
+        <div class="font-syne text-[19px] font-bold tracking-[-0.4px] mb-1 text-accent" id="v-profit">Rp 0</div>
+        <div class="text-[11px] text-muted" id="profit-status">Menunggu data</div>
+      </div>
+      <div class="api-card violet bg-surface border border-violet/[0.2] rounded-[16px] p-[18px_20px] relative overflow-hidden animate-fade-in" style="animation-delay:.15s">
+        <div class="text-[10px] uppercase tracking-[0.06em] text-muted mb-2">Forecast Bulan Depan</div>
+        <div class="font-syne text-[19px] font-bold tracking-[-0.4px] mb-1 text-violet" id="v-forecast">Rp 0</div>
+        <div class="text-[11px] text-muted" id="forecast-growth">Growth: 0%</div>
+      </div>
+    </div>
+
+    <div class="bg-surface border border-white/[0.065] rounded-[18px] p-6 mb-4 animate-fade-in" style="animation-delay:.1s">
+      <div class="font-syne text-[14px] font-bold mb-1">Tren Bulanan — Pendapatan vs Pengeluaran</div>
+      <div class="text-[11px] text-muted mb-5">6 bulan terakhir</div>
+      <canvas id="barChart" class="w-full" style="max-height:240px"></canvas>
+    </div>
+
+    <div class="bg-surface border border-white/[0.065] rounded-[18px] overflow-hidden animate-fade-in" style="animation-delay:.15s">
+      <div class="px-[22px] py-4 border-b border-white/[0.065]">
+        <div class="font-syne text-[14px] font-bold">Riwayat Laporan per Bulan</div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full border-collapse">
+          <thead>
+            <tr>
+              <th class="px-[22px] py-3 text-left text-[10px] font-semibold uppercase tracking-[0.07em] text-muted">Periode</th>
+              <th class="px-[22px] py-3 text-right text-[10px] font-semibold uppercase tracking-[0.07em] text-muted">Pendapatan</th>
+              <th class="px-[22px] py-3 text-right text-[10px] font-semibold uppercase tracking-[0.07em] text-muted">Pengeluaran</th>
+              <th class="px-[22px] py-3 text-right text-[10px] font-semibold uppercase tracking-[0.07em] text-muted">Laba</th>
+              <th class="px-[22px] py-3 text-right text-[10px] font-semibold uppercase tracking-[0.07em] text-muted">Margin</th>
+            </tr>
+          </thead>
+          <tbody id="analytics-table-body"><tr><td colspan="5" class="px-[22px] py-8 text-center text-muted">Memuat data...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const hBtn=document.getElementById('hamburger-btn'),mSide=document.getElementById('mobile-sidebar'),mOv=document.getElementById('mobile-overlay');
+    mSide.classList.add('drawer-init');
+    const openMenu=()=>{mSide.style.transform='translateX(0)';mOv.style.opacity='1';mOv.style.pointerEvents='all';hBtn.classList.add('open');document.body.style.overflow='hidden'};
+    const closeMenu=()=>{mSide.style.transform='translateX(-100%)';mOv.style.opacity='0';mOv.style.pointerEvents='none';hBtn.classList.remove('open');document.body.style.overflow=''};
+    hBtn.addEventListener('click',()=>hBtn.classList.contains('open')?closeMenu():openMenu());
+    mOv.addEventListener('click',closeMenu);
+    document.querySelectorAll('.mobile-nav-link').forEach(l=>l.addEventListener('click',closeMenu));
+    document.addEventListener('keydown',e=>e.key==='Escape'&&closeMenu());
+
+    const TX_KEY='smartumkm_transactions';
+    let transactions=[],chart=null;
+    const fmtR=v=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',minimumFractionDigits:0}).format(v);
+    const fmtS=v=>v>=1e6?`Rp ${(v/1e6).toFixed(1)}jt`:v>=1e3?`Rp ${(v/1e3).toFixed(1)}rb`:fmtR(v);
+    const mKey=d=>d.substring(0,7);
+    const mLabel=k=>{const[y,m]=k.split('-');return new Date(y,m-1).toLocaleDateString('id-ID',{month:'short'})};
+    const fmtDate=d=>new Date(d).toLocaleDateString('id-ID',{month:'long',year:'numeric'});
+    function loadTx(){try{const s=localStorage.getItem(TX_KEY);return s?JSON.parse(s):[]}catch{return[]}}
+    function updateBadge(){const n=transactions.length;['nav-tx-count','mob-nav-tx-count'].forEach(id=>{const el=document.getElementById(id);if(el){el.textContent=n>99?'99+':n;el.style.display=n===0?'none':''}})}
+    function getMonthly(){const m={};transactions.forEach(t=>{const k=mKey(t.date);if(!m[k])m[k]={income:0,expense:0};t.type==='income'?m[k].income+=t.amount:m[k].expense+=t.amount});return m}
+
+    function loadAnalytics(){
+      document.getElementById('analytics-subtitle').textContent='Memuat data...';
+      transactions=loadTx();updateBadge();
+      if(!transactions.length){document.getElementById('analytics-subtitle').textContent='Belum ada data transaksi';showEmpty();return}
+      process();
+      document.getElementById('analytics-subtitle').textContent=`Data dari ${transactions.length} transaksi`;
+    }
+
+    function process(){
+      const m=getMonthly(),months=Object.keys(m).sort().slice(-6);
+      if(months.length){
+        const last=months.at(-1),d=m[last],profit=d.income-d.expense,margin=d.income?profit/d.income*100:0;
+        document.getElementById('v-revenue').textContent=fmtS(d.income);
+        document.getElementById('v-expense').textContent=fmtS(d.expense);
+        document.getElementById('v-profit').textContent=fmtS(profit);
+        document.getElementById('v-margin').textContent=`(${margin.toFixed(1)}%)`;
+        document.getElementById('revenue-period').textContent=fmtDate(last+'-01');
+        document.getElementById('expense-period').textContent=fmtDate(last+'-01');
+        document.getElementById('profit-status').textContent=margin>=50?'Margin sehat ✓':'Perlu optimasi';
+        const gRates=[];for(let i=1;i<months.length;i++){const p=m[months[i-1]].income,c=m[months[i]].income;if(p>0)gRates.push((c-p)/p)}
+        const avg=gRates.length?gRates.reduce((a,b)=>a+b)/gRates.length:.1;
+        document.getElementById('v-forecast').textContent=fmtS(d.income*(1+avg));
+        document.getElementById('forecast-growth').textContent=`Growth: +${(avg*100).toFixed(1)}%`;
+      }
+      renderChart(months,m);renderTable(months,m);
+    }
+
+    function renderChart(months,m){
+      const ctx=document.getElementById('barChart')?.getContext('2d');if(!ctx)return;
+      if(chart)chart.destroy();
+      chart=new Chart(ctx,{type:'bar',data:{labels:months.map(mLabel),datasets:[
+        {label:'Pendapatan',data:months.map(k=>m[k].income),backgroundColor:'rgba(79,127,255,.65)',borderRadius:7,borderSkipped:false},
+        {label:'Pengeluaran',data:months.map(k=>m[k].expense),backgroundColor:'rgba(244,63,94,.5)',borderRadius:7,borderSkipped:false}
+      ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#64748b',boxRadius:4,font:{size:11},padding:15}},tooltip:{backgroundColor:'#0e1628',borderColor:'rgba(255,255,255,.08)',borderWidth:1,titleColor:'#94a3b8',bodyColor:'#e2e8f0',callbacks:{label:c=>' '+fmtS(c.raw)}}},scales:{x:{grid:{color:'rgba(255,255,255,.04)'},ticks:{color:'#3d4f6a',font:{size:11}},border:{display:false}},y:{grid:{color:'rgba(255,255,255,.04)'},ticks:{color:'#3d4f6a',font:{size:11},callback:v=>fmtS(v)},border:{display:false}}}}});
+    }
+
+    function renderTable(months,m){
+      const tb=document.getElementById('analytics-table-body');if(!tb)return;
+      if(!months.length){tb.innerHTML=`<tr><td colspan="5" class="px-[22px] py-8 text-center text-muted">Tidak ada data</td></tr>`;return}
+      const rev=[...months].reverse();
+      tb.innerHTML=rev.map((mo,i)=>{
+        const d=m[mo],profit=d.income-d.expense,margin=d.income?(profit/d.income*100).toFixed(1):0;
+        let badge='';if(i<rev.length-1){const pi=m[rev[i+1]].income;if(pi>0){const g=(d.income-pi)/pi*100,s=g>=0?'▲':'▼',c=g>=0?'background:rgba(16,185,129,.12);color:#6ee7b7':'background:rgba(244,63,94,.1);color:#fda4af';badge=`<span style="display:inline-flex;align-items:center;font-size:10px;padding:1px 7px;border-radius:5px;margin-left:6px;${c}">${s} ${Math.abs(g).toFixed(0)}%</span>`;}}
+        return`<tr style="border-bottom:1px solid rgba(255,255,255,.04)" onmouseover="this.style.background='rgba(255,255,255,.02)'" onmouseout="this.style.background='transparent'">
+          <td class="px-[22px] py-3 text-[13px] font-medium">${fmtDate(mo+'-01')}${badge}</td>
+          <td class="px-[22px] py-3 text-right text-green font-semibold">${fmtR(d.income)}</td>
+          <td class="px-[22px] py-3 text-right text-red">${fmtR(d.expense)}</td>
+          <td class="px-[22px] py-3 text-right font-syne font-bold text-accent">${fmtR(profit)}</td>
+          <td class="px-[22px] py-3 text-right" style="color:#64748b">${margin}%</td>
+        </tr>`;
+      }).join('');
+    }
+
+    function showEmpty(){
+      ['v-revenue','v-expense','v-profit','v-forecast'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent='Rp 0'});
+      const mg=document.getElementById('v-margin');if(mg)mg.textContent='(0%)';
+      const tb=document.getElementById('analytics-table-body');if(tb)tb.innerHTML=`<tr><td colspan="5" class="px-[22px] py-8 text-center text-muted">⚠️ Tidak ada data</td></tr>`;
+      if(chart){chart.destroy();chart=null}
+    }
+
+    function refreshAnalytics(e){
+      const btn=e?.currentTarget;
+      if(btn){const o=btn.innerHTML;btn.innerHTML='⟳ Loading...';btn.disabled=true;btn.style.opacity='.6';
+        setTimeout(()=>{loadAnalytics();btn.innerHTML=o;btn.disabled=false;btn.style.opacity=''},600);}
+      else loadAnalytics();
+    }
+
+    document.addEventListener('DOMContentLoaded',()=>{
+      if(typeof checkAuth==='function'){const u=checkAuth();if(u&&typeof displayUserInfo==='function')displayUserInfo();}
+      loadAnalytics();
+      const lo=document.getElementById('logout-link');
+      if(lo&&typeof handleLogout==='function')lo.addEventListener('click',e=>{e.preventDefault();handleLogout();});
+    });
+  </script>
+</body>
+</html>

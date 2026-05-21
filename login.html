@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login — SmartUMKM</title>
+  <script src="auth.js" defer></script>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: { bg: '#05080f', surface: '#0b1120', accent: '#4f7fff', accent2: '#7c3aed', text: '#e2e8f0', muted: '#4a5568', success: '#10b981', danger: '#ef4444' },
+          fontFamily: { syne: ['Syne', 'sans-serif'], dm: ['DM Sans', 'sans-serif'] },
+          animation: { 'slide-up': 'slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) both' },
+          keyframes: { slideUp: { '0%': { opacity: '0', transform: 'translateY(24px)' }, '100%': { opacity: '1', transform: 'translateY(0)' } } }
+        }
+      }
+    }
+  </script>
+  <script>
+  // Cek parameter ?registered=1 dari URL
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('registered') === '1') {
+    // Tampilkan toast notifikasi
+    const toast = document.createElement('div');
+    toast.className = 'fixed top-4 right-4 bg-success/10 border border-success/25 text-[#6ee7b7] px-4 py-3 rounded-[10px] text-[13px] z-50 animate-slide-up shadow-lg';
+    toast.innerHTML = '✓ Registrasi berhasil! Silakan login.';
+    document.body.appendChild(toast);
+    
+    // Auto-hide setelah 4 detik
+    setTimeout(() => {
+      toast.style.opacity = '0';
+      toast.style.transition = 'opacity 0.3s';
+      setTimeout(() => toast.remove(), 300);
+    }, 4000);
+    
+    // Bersihkan URL agar pesan tidak muncul lagi saat refresh
+    history.replaceState({}, document.title, window.location.pathname);
+  }
+</script>
+  <style>
+    .grid-bg::before { content: ''; position: fixed; inset: 0; background-image: linear-gradient(rgba(79,127,255,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(79,127,255,0.04) 1px, transparent 1px); background-size: 48px 48px; pointer-events: none; z-index: -1; }
+    .blob { filter: blur(120px); opacity: 0.25; }
+  </style>
+</head>
+<body class="font-dm bg-bg text-text min-h-screen flex items-center justify-center overflow-hidden grid-bg relative">
+  <div class="blob fixed rounded-full pointer-events-none z-0 w-[500px] h-[500px] bg-accent top-[-150px] left-[-150px]"></div>
+  <div class="blob fixed rounded-full pointer-events-none z-0 w-[400px] h-[400px] bg-accent2 bottom-[-100px] right-[-100px]"></div>
+
+  <div class="relative z-10 w-full max-w-[420px] bg-surface border border-white/[0.07] rounded-[24px] p-[44px_40px] shadow-[0_32px_80px_rgba(0,0,0,0.6),0_0_0_1px_rgba(255,255,255,0.04)] animate-slide-up mx-4 sm:mx-0">
+    <div class="flex flex-col items-center mb-9 text-center">
+      <div class="w-14 h-14 bg-gradient-to-br from-accent to-accent2 rounded-[16px] flex items-center justify-center font-syne text-[26px] font-extrabold mb-[14px] shadow-[0_8px_32px_rgba(79,127,255,0.35)]">S</div>
+      <div class="font-syne text-[22px] font-bold tracking-[-0.5px]">Smart<span class="text-accent">UMKM</span></div>
+      <div class="text-[13px] text-muted mt-1">Masuk ke akun Anda</div>
+    </div>
+
+    <form id="login-form">
+      <div class="mb-[18px]">
+        <label class="block text-[12px] font-medium text-[#94a3b8] tracking-[0.04em] uppercase mb-2">Email</label>
+        <input type="email" id="login-email" name="email" placeholder="contoh@email.com" required class="w-full bg-white/[0.04] border border-white/[0.07] rounded-[12px] px-4 py-3 font-dm text-[14px] text-text placeholder-[#2d3a4f] outline-none transition-all duration-200 focus:border-accent/50 focus:shadow-[0_0_0_3px_rgba(79,127,255,0.12)]" />
+      </div>
+      <div class="mb-[18px]">
+        <label class="block text-[12px] font-medium text-[#94a3b8] tracking-[0.04em] uppercase mb-2">Password</label>
+        <input type="password" id="login-pass" name="password" placeholder="••••••••" required class="w-full bg-white/[0.04] border border-white/[0.07] rounded-[12px] px-4 py-3 font-dm text-[14px] text-text placeholder-[#2d3a4f] outline-none transition-all duration-200 focus:border-accent/50 focus:shadow-[0_0_0_3px_rgba(79,127,255,0.12)]" />
+      </div>
+      <button type="submit" class="w-full py-[13px] bg-gradient-to-br from-accent to-accent2 border-none rounded-[12px] text-white font-syne text-[15px] font-semibold cursor-pointer mt-2 transition-all duration-200 hover:opacity-88 active:scale-[0.99] tracking-[0.02em]">Masuk →</button>
+    </form>
+    
+    <div class="flex items-center gap-3 my-[22px]">
+      <div class="flex-1 h-[1px] bg-white/[0.07]"></div>
+      <span class="text-[11px] text-muted whitespace-nowrap">Belum punya akun?</span>
+      <div class="flex-1 h-[1px] bg-white/[0.07]"></div>
+    </div>
+    <div class="text-center text-[13px] text-muted">
+      <a href="register.html" class="text-accent no-underline font-medium hover:underline">Daftar sekarang — gratis</a>
+      <a href="index.html" class="block mt-3 text-center text-[13px] text-muted no-underline hover:text-accent">kembali ke halaman utama</a>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const emailInput = document.getElementById('login-email');
+      if (emailInput) emailInput.focus();
+    });
+  </script>
+</body>
+</html>
